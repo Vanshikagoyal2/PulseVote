@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: pulsevote-backend
+    runtime: go
+    rootDir: backend
+    buildCommand: go build -o app ./cmd/server
+    startCommand: ./app
+    healthCheckPath: /api/health
+    envVars:
+      - key: GIN_MODE
+        value: release
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB
+        value: pulsevote
+      - key: REDIS_ADDR
+        sync: false
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: REDIS_TLS
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRY_HOURS
+        value: "24"
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: RATE_LIMIT_PER_MIN
+        value: "120"
