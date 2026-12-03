@@ -26,7 +26,13 @@ export default function Dashboard() {
 
   const load = () => {
     setLoading(true)
-    api.get('/me/polls').then((res) => setPolls(res.data.data || [])).catch(() => setPolls([])).finally(() => setLoading(false))
+    let done = false
+    const timer = setTimeout(() => { if (!done) setLoading(false) }, 8000)
+    api
+      .get('/me/polls')
+      .then((res) => { done = true; setPolls(res.data.data || []) })
+      .catch((e) => { done = true; setPolls([]); toast.error('Could not load polls. Try refreshing.') })
+      .finally(() => { clearTimeout(timer); if (!done) setLoading(false) })
   }
   useEffect(load, [])
 
