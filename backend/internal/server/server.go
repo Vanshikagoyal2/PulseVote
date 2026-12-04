@@ -42,6 +42,11 @@ func New(cfg *config.Config) (*gin.Engine, error) {
 	router.Use(middleware.CORS(cfg.FrontendOrigins))
 	router.Use(middleware.NewRateLimiter(cfg.RateLimitPerMin).Middleware())
 
+	// Handle preflight OPTIONS requests globally
+	router.OPTIONS("/*path", func(c *gin.Context) {
+		c.AbortWithStatus(http.StatusNoContent)
+	})
+
 	api := router.Group("/api")
 	{
 		api.GET("/health", h.Health)
