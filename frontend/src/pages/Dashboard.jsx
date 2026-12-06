@@ -21,20 +21,27 @@ export default function Dashboard() {
   const toast = useToast()
   const [polls, setPolls] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [share, setShare] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
 
-  const load = () => {
+  const load = async () => {
     setLoading(true)
-    let done = false
-    const timer = setTimeout(() => { if (!done) setLoading(false) }, 8000)
-    api
-      .get('/me/polls')
-      .then((res) => { done = true; setPolls(res.data.data || []) })
-      .catch((e) => { done = true; setPolls([]); toast.error('Could not load polls. Try refreshing.') })
-      .finally(() => { clearTimeout(timer); if (!done) setLoading(false) })
+    setLoadError(null)
+    try {
+      const res = await api.get('/me/polls', { timeout: 120000 })
+      const data = res.data.data
+      if (data != null && !Array.isArray(data)) {
+        throw new Error('Unexpected poll response. Please try again.')
+      }
+      setPolls(data ?? [])
+    } catch (e) {
+      setLoadError(e.message || 'Could not load polls. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
-  useEffect(load, [])
+  useEffect(() => { void load() }, [])
 
   const closePoll = async (id) => {
     try {
@@ -91,6 +98,12 @@ export default function Dashboard() {
       <h2 className="mb-4 mt-8 text-lg font-semibold">Recent polls</h2>
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <SkeletonCard key={i} />)}</div>
+      ) : loadError ? (
+        <EmptyState
+          title="Could not load polls"
+          message={loadError}
+          action={<Button onClick={load}>Retry</Button>}
+        />
       ) : polls.length === 0 ? (
         <EmptyState
           title="No polls yet"
